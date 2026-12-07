@@ -2,6 +2,8 @@
 
 An on-rails 3D shooter for the browser. Santa's sleigh and its eight reindeer fly through three missions. The sleigh's candy-cane blasters fire peppermint bolts, and Santa throws presents that work as bombs. Everything is built in code with Three.js: the models, the sounds and the music. There are no asset files.
 
+**Play it:** https://kenzic.github.io/santa-shooter/
+
 ## Run it
 
 ```bash
@@ -11,6 +13,8 @@ npm run host       # same, reachable from a phone on your network
 npm run build      # typecheck + production bundle in dist/
 npm test           # unit tests (Vitest)
 ```
+
+Every push to `main` runs the tests, builds the game and deploys it to GitHub Pages (`.github/workflows/deploy.yml`).
 
 ## Story
 
