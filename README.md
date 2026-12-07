@@ -35,7 +35,7 @@ On Christmas Eve, Krampus seizes the North Pole and turns the workshop toys into
 | Throw a present-bomb (press again to detonate early) | K / B | 🎁 |
 | Reindeer roll (deflects shots, shakes off drones) | Q / E, or double-tap left/right | ROLL, or flick the stick |
 | Boost / brake (uses Stardust) | Shift / C (or X) | BOOST / BRAKE |
-| Pause (invert-Y and sound toggles live here) | Esc / P | ❚❚ |
+| Pause (shows a controls reminder, plus invert-Y and sound toggles) | Esc / P | ❚❚ |
 
 The brake is on C/X instead of Ctrl because Ctrl+W, pressed while steering, would close the browser tab.
 

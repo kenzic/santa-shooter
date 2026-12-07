@@ -261,27 +261,29 @@ export class Game {
     this.hud.show(false);
     this.touch.show(false);
     this.radio.clear();
+    this.radio.el.style.visibility = '';
   }
 
   private pause() {
     if (!this.world) return;
     this.state = 'paused';
     this.touch.show(false);
+    this.radio.el.style.visibility = 'hidden';
     const render = () =>
       this.menus.show({
         id: 'pause',
-        html: screens.pauseHtml(this.input.invertY, this.bus.muted),
+        html: screens.pauseHtml(this.isTouch || this.input.lastDevice === 'touch'),
         buttons: [
           { label: 'RESUME', action: () => this.resume() },
           {
-            label: 'INVERT Y',
+            label: `INVERT Y: ${this.input.invertY ? 'ON' : 'OFF'}`,
             action: () => {
               this.input.setInvertY(!this.input.invertY);
               render();
             },
           },
           {
-            label: 'SOUND',
+            label: `SOUND: ${this.bus.muted ? 'OFF' : 'ON'}`,
             action: () => {
               this.bus.unlock();
               this.bus.setMuted(!this.bus.muted);
@@ -297,6 +299,7 @@ export class Game {
   }
 
   private resume() {
+    this.radio.el.style.visibility = '';
     this.menus.hide();
     this.state = 'playing';
     this.touch.show(true);

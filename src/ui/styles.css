@@ -406,6 +406,8 @@ canvas {
   background: radial-gradient(ellipse at center, rgba(6, 10, 30, 0.55), rgba(2, 4, 14, 0.9));
   overflow-y: auto;
   padding: 20px;
+  /* the page blocks touch gestures for gameplay; menus still need to scroll on short screens */
+  touch-action: pan-y;
 }
 
 .menu.clear {
@@ -628,6 +630,20 @@ canvas {
   text-transform: uppercase;
 }
 
+.panel-title {
+  font-weight: 900;
+  letter-spacing: 3px;
+  font-size: 13px;
+  color: var(--ice);
+  margin-bottom: 8px;
+}
+
+.panel-tip {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #b9c6e6;
+}
+
 .settings-row {
   display: flex;
   justify-content: space-between;
@@ -847,6 +863,12 @@ canvas {
 }
 
 @media (max-height: 460px) {
+  .menu { padding: 10px; }
+  .menu .panel { margin: 6px 0; padding: 10px 14px; }
+  .panel-tip, .panel-title { display: none; }
+  .controls-grid { gap: 2px 14px; }
+  .mbtn { font-size: 13px; padding: 8px 14px; }
+  .menu-buttons { gap: 8px; }
   .touch-buttons { transform: scale(0.82); transform-origin: bottom right; }
   .menu h2 { font-size: 22px; }
   .brief p, .controls-grid, .objectives { font-size: 13px; }

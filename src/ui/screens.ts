@@ -73,22 +73,27 @@ function medalColor(m: Medal) {
   return m === 'gold' ? '#ffd34d' : m === 'silver' ? '#e6ecf5' : m === 'bronze' ? '#d08a45' : '#888';
 }
 
-export function briefingHtml(l: LevelDef, touch: boolean) {
-  const c = CAST.mrs;
-  const controls = touch
+/** Keyboard or touch controls legend, shared by the briefing and pause screens. */
+export function controlsHtml(touch: boolean) {
+  return touch
     ? `<div class="controls-grid">
         <b>Left thumb</b><span>Steer (flick sideways to roll)</span>
         <b>FIRE</b><span>Tap to shoot · hold to charge a homing Star Topper</span>
         <b>🎁</b><span>Throw a present-bomb · tap again to detonate early</span>
-        <b>ROLL</b><span>Barrel roll: deflects shots</span>
-        <b>BOOST / BRAKE</b><span>Uses stardust</span></div>`
+        <b>ROLL</b><span>Barrel roll: deflects shots, shakes off drones</span>
+        <b>BOOST / BRAKE</b><span>Uses stardust</span>
+        <b>❚❚</b><span>Pause</span></div>`
     : `<div class="controls-grid">
         <b>WASD / Arrows</b><span>Steer</span>
         <b>Space / J</b><span>Tap to shoot · hold to charge a homing Star Topper</span>
         <b>K / B</b><span>Throw a present-bomb · press again to detonate early</span>
-        <b>Q / E · double-tap</b><span>Reindeer roll: deflects shots</span>
+        <b>Q / E · double-tap</b><span>Reindeer roll: deflects shots, shakes off drones</span>
         <b>Shift / C</b><span>Boost / brake (uses stardust)</span>
-        <b>Esc / P</b><span>Pause</span></div>`;
+        <b>Esc / P</b><span>Pause / resume</span></div>`;
+}
+
+export function briefingHtml(l: LevelDef, touch: boolean) {
+  const c = CAST.mrs;
   return `
     <h2>MISSION ${l.id}: ${esc(l.title.toUpperCase())}</h2>
     <div class="panel">
@@ -104,7 +109,7 @@ export function briefingHtml(l: LevelDef, touch: boolean) {
         <div><b>SECONDARY</b>${esc(l.secondary.label)}: ${l.secondary.target}</div>
       </div>
     </div>
-    <div class="panel">${controls}</div>`;
+    <div class="panel">${controlsHtml(touch)}</div>`;
 }
 
 export function debriefHtml(l: LevelDef, r: MissionResult, newBest: boolean) {
@@ -122,12 +127,13 @@ export function debriefHtml(l: LevelDef, r: MissionResult, newBest: boolean) {
     <div style="opacity:.75;font-size:14px">Gold star: finish the secondary objective and score ${l.medals.gold.toLocaleString()}+</div>`;
 }
 
-export function pauseHtml(invertY: boolean, muted: boolean) {
+export function pauseHtml(touch: boolean) {
   return `
     <h2>PAUSED</h2>
     <div class="panel">
-      <div class="settings-row"><span>Invert up/down</span><b>${invertY ? 'ON' : 'OFF'}</b></div>
-      <div class="settings-row"><span>Sound</span><b>${muted ? 'OFF' : 'ON'}</b></div>
+      <div class="panel-title">CONTROLS</div>
+      ${controlsHtml(touch)}
+      <div class="panel-tip">Presents: follow the dotted arc. A green ring means it will hit.</div>
     </div>`;
 }
 
