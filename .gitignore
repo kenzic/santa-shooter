@@ -1,3 +1,7 @@
 node_modules
 dist
 .DS_Store
+
+# local env overrides (e.g. VITE_GTM_ID for testing analytics)
+.env.local
+.env.*.local

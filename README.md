@@ -16,6 +16,15 @@ npm test           # unit tests (Vitest)
 
 Every push to `main` runs the tests, builds the game and deploys it to GitHub Pages (`.github/workflows/deploy.yml`).
 
+### Analytics
+
+The live site uses Google Tag Manager. The container ID isn't in the source: the build reads it from the `VITE_GTM_ID` environment variable and only adds the tag to production builds when that variable is set. If you fork the repo or run it locally, no analytics code is included.
+
+- **GitHub Pages:** set a repository variable named `VITE_GTM_ID` (Settings → Secrets and variables → Actions → Variables) and the deploy workflow passes it to the build.
+- **Local test:** copy `.env.example` to `.env.local`, fill in the ID, then `npm run build && npm run preview`.
+
+The ID still appears in the published page's HTML, like it does on any site using Google Tag Manager. The variable only keeps it out of the repo, so forks don't report to your analytics.
+
 ## Story
 
 On Christmas Eve, Krampus seizes the North Pole and turns the workshop toys into his army. Santa has to break out, cross the stormy Atlantic and beat Krampus over the East Coast before sunrise.
