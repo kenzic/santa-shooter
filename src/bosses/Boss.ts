@@ -141,6 +141,21 @@ export abstract class Boss {
     return false;
   }
 
+  /** Continuous beam (Rudolph's nose laser): damages every exposed weak point it crosses. */
+  beamHit(a: THREE.Vector3, b: THREE.Vector3, r: number, dmg: number, w: World): THREE.Vector3[] {
+    const hits: THREE.Vector3[] = [];
+    if (this.state !== 'fight') return hits;
+    for (const p of this.parts) {
+      if (!this.core.active(p.id) || p.bombOnly) continue;
+      if (!segmentSphere(a, b, p.pos, p.radius + r)) continue;
+      const amount = this.damageFor(p, dmg, 'bolt');
+      if (amount > 0) this.applyDamage(p, amount, w);
+      hits.push(p.pos);
+      if (this.state !== 'fight') break;
+    }
+    return hits;
+  }
+
   /** A reflected shot struck the boss body. */
   protected onDeflectHit(_tag: string, _w: World) {}
 

@@ -1,6 +1,6 @@
 # Sleigh Squadron: Night Before Krampus
 
-An on-rails 3D shooter for the browser. Santa's sleigh and its eight reindeer fly through three missions. The sleigh's candy-cane blasters fire peppermint bolts, and Santa throws presents that work as bombs. Everything is built in code with Three.js: the models, the sounds and the music. There are no asset files.
+An on-rails 3D shooter for the browser. Santa's sleigh, its eight reindeer and Rudolph out front fly through three missions. The sleigh's candy-cane blasters fire peppermint bolts, and Santa throws presents that work as bombs. Everything is built in code with Three.js: the models, the sounds and the music. There are no asset files.
 
 **Play it:** https://kenzic.github.io/santa-shooter/
 
@@ -33,6 +33,7 @@ On Christmas Eve, Krampus seizes the North Pole and turns the workshop toys into
 | Steer | WASD / arrow keys | Left-thumb joystick |
 | Blasters (tap); Star Topper (hold to charge, release to fire) | Space / J | FIRE |
 | Throw a present-bomb (press again to detonate early) | K / B | 🎁 |
+| Rudolph's nose laser: 3 seconds of piercing, heavy damage, then a 12-second recharge | R | NOSE |
 | Reindeer roll (deflects shots, shakes off drones) | Q / E, or double-tap left/right | ROLL, or flick the stick |
 | Boost / brake (uses Stardust) | Shift / C (or X) | BOOST / BRAKE |
 | Pause (shows a controls reminder, plus invert-Y and sound toggles) | Esc / P | ❚❚ |

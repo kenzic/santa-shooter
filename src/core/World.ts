@@ -450,6 +450,22 @@ export class World {
     return false;
   }
 
+  /**
+   * Rudolph's nose laser: damages everything the beam touches (it pierces), except civilians and
+   * present-only targets. Returns the positions it hit, for sparks.
+   */
+  beamDamage(a: THREE.Vector3, b: THREE.Vector3, r: number, dmg: number): THREE.Vector3[] {
+    const hits = this.boss ? this.boss.beamHit(a, b, r, dmg, this) : [];
+    for (const e of this.entities) {
+      if (!e.alive || !e.shootable || e.bombOnly || e.team === 'pickup' || e.team === 'civilian') continue;
+      if (e.radius > 0 && segmentSphere(a, b, e.pos, e.radius + r)) {
+        hits.push(e.pos.clone());
+        e.hit(dmg, this, 'bolt');
+      }
+    }
+    return hits;
+  }
+
   areaDamage(c: THREE.Vector3, radius: number, dmg: number, src: DamageSource) {
     this.boss?.areaDamage(c, radius, dmg, src, this);
     for (const e of this.entities) {

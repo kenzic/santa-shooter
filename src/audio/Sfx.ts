@@ -180,6 +180,48 @@ export class Sfx {
     }
   }
 
+  /** Rudolph's nose laser: a buzzing beam tone. Returns a function that cuts it off early. */
+  laser(duration: number): () => void {
+    const ctx = this.bus.ctx;
+    if (!ctx || this.bus.muted || ctx.state !== 'running') return () => {};
+    const t = ctx.currentTime;
+    const out = this.bus.sfxGain;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.14, t + 0.05);
+    g.gain.setValueAtTime(0.14, t + duration - 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 2600;
+    f.connect(g).connect(out);
+    const oscs: OscillatorNode[] = [];
+    for (const [type, freq] of [['sawtooth', 110], ['square', 221], ['sawtooth', 331]] as [OscillatorType, number][]) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = freq;
+      const lfo = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lfo.frequency.value = 24;
+      lg.gain.value = freq * 0.03;
+      lfo.connect(lg).connect(o.frequency);
+      o.connect(f);
+      o.start(t);
+      lfo.start(t);
+      o.stop(t + duration + 0.05);
+      lfo.stop(t + duration + 0.05);
+      oscs.push(o, lfo);
+    }
+    this.noiseBurst(0.2, 5000, 1500, 0.18, out, 'highpass');
+    return () => {
+      const now = ctx.currentTime;
+      g.gain.cancelScheduledValues(now);
+      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      for (const o of oscs) o.stop(now + 0.1);
+    };
+  }
+
   private tone(
     type: OscillatorType, f0: number, f1: number, dur: number, vol: number,
     out: AudioNode, delay = 0, vibrato = 0,

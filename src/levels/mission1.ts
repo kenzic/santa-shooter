@@ -21,6 +21,7 @@ function timeline(): LevelEvent[] {
   S(640, 'biplanes', 0, 4, { n: 5 });
   S(860, 'snowman', -10);
   S(890, 'snowman', 12);
+  R(780, 'tinsel', "Rudolph's nose is wired up! Press R (or NOSE) for three seconds of nose laser — then he needs to recharge.", 4.5);
   R(930, 'tinsel', 'Presents are bombs! Throw one and watch the landing ring — green means a hit.', 4);
   S(1000, 'cage', 0);
   R(1080, 'dasher', 'An elf cage down there! Drop a present right on it!');

@@ -24,6 +24,7 @@ export class TouchControls {
         <button class="tb tb-fire" data-b="fire">FIRE<small>hold to charge</small></button>
         <button class="tb tb-bomb" data-b="bomb">🎁</button>
         <button class="tb tb-roll" data-b="roll">ROLL</button>
+        <button class="tb tb-laser" data-b="laser">NOSE</button>
         <button class="tb tb-boost" data-b="boost">BOOST</button>
         <button class="tb tb-brake" data-b="brake">BRAKE</button>
       </div>
@@ -69,6 +70,9 @@ export class TouchControls {
             break;
           case 'bomb':
             this.input.touchBomb();
+            break;
+          case 'laser':
+            this.input.touchLaser();
             break;
           case 'roll':
             this.input.touchRoll(this.input.touchX < -0.2 ? -1 : 1);
@@ -119,6 +123,17 @@ export class TouchControls {
     this.input.touchX = Math.abs(nx) < 0.08 ? 0 : nx;
     this.input.touchY = Math.abs(ny) < 0.08 ? 0 : ny;
     this.input.lastDevice = 'touch';
+  }
+
+  private lastLaser = -1;
+  /** Fill the NOSE button with Rudolph's charge (0..1); glows when ready. */
+  setLaser(charge: number, firing: boolean) {
+    const k = firing ? 2 : Math.round(charge * 20) / 20;
+    if (k === this.lastLaser) return;
+    this.lastLaser = k;
+    const b = this.el.querySelector<HTMLButtonElement>('.tb-laser')!;
+    b.style.setProperty('--charge', `${Math.min(1, k) * 100}%`);
+    b.classList.toggle('ready', k >= 1);
   }
 
   show(v: boolean) {

@@ -12,6 +12,15 @@ const CHARGE_TIME = 0.75;
 const BOMB_RADIUS = 11;
 const BOMB_DAMAGE = 12;
 
+/** Rudolph's nose laser: fires for LASER_TIME seconds, then recharges over LASER_RECHARGE. */
+export const LASER_TIME = 3;
+export const LASER_RECHARGE = 12;
+/** Damage per second to everything the beam touches (blasters manage roughly 8-10 per second). */
+const LASER_DPS = 25;
+const LASER_TICK = 0.1;
+const LASER_RANGE = 260;
+const LASER_RADIUS = 1.4;
+
 interface Bolt {
   mesh: THREE.Object3D;
   pos: THREE.Vector3;
@@ -106,6 +115,9 @@ function starShape(): THREE.BufferGeometry {
 
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
+const sparkPos = new THREE.Vector3();
+const sparkRed = new THREE.Color(0xff3a3a);
+const sparkWhite = new THREE.Color(0xffe0e0);
 const up = new THREE.Vector3();
 
 /** Candy-cane blasters, Star Topper charge shot, and present-bombs. */
@@ -132,6 +144,13 @@ export class PlayerWeapons {
   private starGeo = starShape();
   private boltPool: THREE.Object3D[] = [];
   private scene: THREE.Scene;
+  /** 1 = ready to fire, drains while firing, then refills. */
+  laserCharge = 1;
+  /** Seconds of beam left (0 = not firing). */
+  laserT = 0;
+  private laserTick = 0;
+  private stopLaserSound: (() => void) | null = null;
+  private beam: THREE.Group;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -162,9 +181,26 @@ export class PlayerWeapons {
     this.guide.frustumCulled = false;
     this.guide.renderOrder = 98;
     scene.add(this.reticleNear, this.reticleFar, this.lockSprite, this.landing, this.guide);
+
+    // nose laser beam: unit cylinder spanning z 0..1, scaled to length and pointed with lookAt
+    const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
+    beamGeo.translate(0, 0.5, 0);
+    beamGeo.rotateX(Math.PI / 2);
+    const beamMat = (color: number, opacity: number) =>
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.beam = new THREE.Group();
+    const outer = new THREE.Mesh(beamGeo, beamMat(0xff2020, 0.55));
+    const core = new THREE.Mesh(beamGeo, beamMat(0xfff0f0, 0.95));
+    core.scale.set(0.35, 0.35, 1);
+    this.beam.add(outer, core);
+    this.beam.visible = false;
+    this.beam.renderOrder = 11;
+    scene.add(this.beam);
   }
 
   reset() {
+    this.stopLaser();
+    this.laserCharge = 1;
     for (const b of this.bolts) this.scene.remove(b.mesh);
     for (const s of this.stars) this.scene.remove(s.mesh);
     for (const p of this.presents) this.scene.remove(p.mesh);
@@ -223,10 +259,81 @@ export class PlayerWeapons {
       }
     }
 
+    this.updateLaser(dt, input, w, canAct);
     this.updateBolts(dt, w);
     this.updateStars(dt, w);
     this.updatePresents(dt, w);
     this.updateReticles(w);
+  }
+
+  // ---- Rudolph's nose laser ----
+
+  private updateLaser(dt: number, input: Input, w: World, canAct: boolean) {
+    const pl = w.player;
+    if (canAct && input.laserPressed && this.laserT <= 0) {
+      if (this.laserCharge >= 1) {
+        this.laserT = LASER_TIME;
+        this.laserTick = 0;
+        this.beam.visible = true;
+        this.stopLaserSound = w.sfx.laser(LASER_TIME);
+      } else {
+        w.sfx.play('deny');
+        w.hud.flashLaser();
+      }
+    }
+    if (this.laserT > 0) {
+      if (!canAct) {
+        this.stopLaser();
+      } else {
+        this.laserT -= dt;
+        this.laserCharge = Math.max(0, this.laserT / LASER_TIME);
+        this.fireBeam(dt, w);
+        if (this.laserT <= 0) this.stopLaser();
+      }
+    } else if (this.laserCharge < 1) {
+      this.laserCharge = Math.min(1, this.laserCharge + dt / LASER_RECHARGE);
+      if (this.laserCharge >= 1 && pl.alive) {
+        w.sfx.play('charged');
+        w.hud.toast("Rudolph's nose laser is ready!");
+      }
+    }
+    pl.model.setNoseGlow(this.laserT > 0 ? 1 : this.laserCharge >= 1 ? 0.25 + Math.sin(w.time * 5) * 0.2 : 0);
+  }
+
+  private stopLaser() {
+    this.laserT = 0;
+    this.beam.visible = false;
+    this.stopLaserSound?.();
+    this.stopLaserSound = null;
+  }
+
+  private fireBeam(dt: number, w: World) {
+    const pl = w.player;
+    const start = pl.model.nose.getWorldPosition(tmp);
+    const end = tmp2.copy(start).addScaledVector(pl.aimDir, LASER_RANGE);
+    this.beam.position.copy(start);
+    this.beam.lookAt(end);
+    const width = 0.95 + Math.sin(w.time * 55) * 0.2;
+    this.beam.scale.set(width, width, LASER_RANGE);
+    w.fx.trail(start, 0xff3030, 3.2, 0.12);
+    // sparks streaming down the beam so it reads as a beam even seen end-on from the chase camera
+    for (let i = 0; i < 8; i++) {
+      const k = Math.pow(Math.random(), 1.6) * LASER_RANGE * 0.7;
+      sparkPos.copy(start).addScaledVector(pl.aimDir, k);
+      const v = pl.aimDir;
+      w.fx.glow.spawn(
+        sparkPos.x + (Math.random() - 0.5) * 1.2, sparkPos.y + (Math.random() - 0.5) * 1.2, sparkPos.z + (Math.random() - 0.5) * 1.2,
+        v.x * 120, v.y * 120, v.z * 120, i % 3 === 0 ? sparkWhite : sparkRed, 1.1 + Math.random(), 0.18, 0, 0, -0.6,
+      );
+    }
+    w.fx.shake(0.12);
+    this.laserTick -= dt;
+    if (this.laserTick <= 0) {
+      this.laserTick += LASER_TICK;
+      for (const hit of w.beamDamage(start, end, LASER_RADIUS, LASER_DPS * LASER_TICK)) {
+        w.fx.sparks(hit, 0xff5040, 6, 14, 0.6);
+      }
+    }
   }
 
   private fireVolley(w: World) {

@@ -33,6 +33,8 @@ export class HUD {
         <div class="hud-bombs" data-k="bombs"></div>
         <div class="hud-label">STARDUST</div>
         <div class="bar dust"><div data-k="dust"></div></div>
+        <div class="hud-label hud-laser-label">RUDOLPH <span data-k="laserState"></span></div>
+        <div class="bar laser" data-k="laserBar"><div data-k="laser"></div></div>
         <div class="hud-gun" data-k="gun"></div>
       </div>
       <div class="hud-boss hidden" data-k="boss">
@@ -89,6 +91,15 @@ export class HUD {
       e.innerHTML = '<span class="gift"></span>'.repeat(v as number) + ((v as number) === 0 ? '<i>no presents</i>' : '');
     });
     this.set('dust', Math.round(pl.stardust), (e, v) => (e.style.width = `${v}%`));
+    const lw = w.weapons;
+    const firing = lw.laserT > 0;
+    this.set('laser', Math.round(lw.laserCharge * 100), (e, v) => (e.style.width = `${v}%`));
+    const touch = w.input.lastDevice === 'touch';
+    const laserState = firing ? 'FIRING!' : lw.laserCharge >= 1 ? (touch ? 'READY · NOSE' : 'READY · R') : 'charging';
+    this.set('laserState', laserState, (e, v) => {
+      e.textContent = String(v);
+      this.q.laserBar.classList.toggle('ready', v !== 'charging');
+    });
     this.set('gun', pl.gunLevel, (e, v) => (e.textContent = `BLASTERS: ${GUN_NAMES[v as number]}`));
     const ch = Math.round(w.weapons.charge * 20);
     this.set('charge', ch, (e, v) => {
@@ -162,6 +173,13 @@ export class HUD {
     ink.classList.remove('show');
     void ink.offsetWidth;
     ink.classList.add('show');
+  }
+
+  flashLaser() {
+    const b = this.q.laserBar;
+    b.classList.remove('flash');
+    void b.offsetWidth;
+    b.classList.add('flash');
   }
 
   flashBombs() {

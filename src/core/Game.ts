@@ -135,6 +135,7 @@ export class Game {
         else if (w) {
           this.bot?.drive(w, this.input, dt);
           w.update(dt);
+          this.touch.setLaser(w.weapons.laserCharge, w.weapons.laserT > 0);
         }
         break;
       case 'debrief':

@@ -95,6 +95,11 @@ export class Bot {
     input.steerX = input.touchX;
     input.steerY = input.touchY;
 
+    // light up Rudolph's nose for bosses and busy stretches
+    if (w.weapons.laserCharge >= 1 && w.weapons.laserT <= 0) {
+      const busy = w.entities.filter((e) => e.alive && e.team === 'enemy' && !e.bombOnly && local(e.pos).d > 10 && local(e.pos).d < 200).length;
+      if ((w.boss && w.boss.state === 'fight') || busy >= 4) input.laserPressed = true;
+    }
     if (this.fireT <= 0) {
       this.fireT = 0.11;
       input.firePressed = true;

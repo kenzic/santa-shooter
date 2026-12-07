@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, baked, glow, mat, part, stripeTexture, giftTexture } from './kit';
+import { G, baked, dotTexture, glow, mat, part, stripeTexture, giftTexture } from './kit';
 
 /** Colours */
 const RED = 0xc8102e;
@@ -83,6 +83,10 @@ export interface SleighModel {
   body: THREE.Group;
   reindeer: ReindeerModel[];
   muzzles: THREE.Vector3[];
+  /** Rudolph's glowing nose: the origin of the nose laser. */
+  nose: THREE.Object3D;
+  /** 0 = idle glow, 1 = firing. */
+  setNoseGlow(k: number): void;
   animate(t: number, speed: number): void;
 }
 
@@ -141,7 +145,24 @@ export function buildSleigh(): SleighModel {
       team.push(r);
     }
   }
-  // reins: from Santa's hands to each pair's harness
+  // Rudolph leads from the front middle, red nose glowing
+  const rudolph = buildReindeer(true);
+  rudolph.root.position.set(0, 0.5, -5.0 - 3 * 2.6 - 2.9);
+  rudolph.phase = 0.2;
+  teamGroup.add(rudolph.root);
+  team.push(rudolph);
+  const noseMat = new THREE.MeshLambertMaterial({ color: 0xff2020, emissive: 0xff1010, emissiveIntensity: 2.2 });
+  const nose = new THREE.Mesh(G.sphere(0.2, 10, 8), noseMat);
+  nose.position.set(0, 1.7, -1.72);
+  nose.userData.noFlash = true;
+  rudolph.torso.add(nose);
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: dotTexture(), color: 0xff3030, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  halo.scale.setScalar(1.4);
+  nose.add(halo);
+
+  // reins: from Santa's hands to each pair's harness (and the centre line to Rudolph)
   const pts: number[] = [];
   for (const r of team) {
     pts.push(Math.sign(r.root.position.x) * 0.6, 1.45, -0.8);
@@ -150,8 +171,8 @@ export function buildSleigh(): SleighModel {
   const reinGeo = new THREE.BufferGeometry();
   reinGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   body.add(new THREE.LineSegments(reinGeo, new THREE.LineBasicMaterial({ color: GOLD })));
-  // central harness pole
-  body.add(part(G.cyl(0.07, 0.07, 9, 5), mat(GOLD), 0, 0.75, -7.0, Math.PI / 2, 0, 0));
+  // central harness pole, running out to Rudolph
+  body.add(part(G.cyl(0.07, 0.07, 13.4, 5), mat(GOLD), 0, 0.75, -9.25, Math.PI / 2, 0, 0));
 
   const muzzles = [new THREE.Vector3(-1.3, 0.75, -2.0), new THREE.Vector3(1.3, 0.75, -2.0)];
 
@@ -160,6 +181,11 @@ export function buildSleigh(): SleighModel {
     body,
     reindeer: team,
     muzzles,
+    nose,
+    setNoseGlow(k: number) {
+      noseMat.emissiveIntensity = 2.2 + k * 3;
+      halo.scale.setScalar(1.4 + k * 1.8);
+    },
     animate(t: number, speed: number) {
       for (const r of team) r.animate(t, speed);
     },
@@ -168,6 +194,8 @@ export function buildSleigh(): SleighModel {
 
 export interface ReindeerModel {
   root: THREE.Group;
+  /** Bobbing body mesh (head included). */
+  torso: THREE.Object3D;
   phase: number;
   animate(t: number, speed: number): void;
 }
@@ -218,6 +246,7 @@ export function buildReindeer(lead = false): ReindeerModel {
   }
   const model: ReindeerModel = {
     root,
+    torso,
     phase: 0,
     animate(t: number, speed: number) {
       const w = 9 + speed * 4;

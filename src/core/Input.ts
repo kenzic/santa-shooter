@@ -12,6 +12,7 @@ export class Input {
   firePressed = false;
   fireReleased = false;
   bombPressed = false;
+  laserPressed = false;
   rollLeft = false;
   rollRight = false;
   pausePressed = false;
@@ -79,6 +80,9 @@ export class Input {
         case 'KeyB':
           this.bombPressed = true;
           break;
+        case 'KeyR':
+          this.laserPressed = true;
+          break;
         case 'KeyQ':
           this.rollLeft = true;
           break;
@@ -125,7 +129,7 @@ export class Input {
   }
 
   endFrame() {
-    this.firePressed = this.fireReleased = this.bombPressed = false;
+    this.firePressed = this.fireReleased = this.bombPressed = this.laserPressed = false;
     this.rollLeft = this.rollRight = this.pausePressed = false;
     this.confirm = this.back = false;
     this.navX = this.navY = 0;
@@ -149,6 +153,10 @@ export class Input {
   touchBomb() {
     this.lastDevice = 'touch';
     this.bombPressed = true;
+  }
+  touchLaser() {
+    this.lastDevice = 'touch';
+    this.laserPressed = true;
   }
   touchRoll(dir: -1 | 1) {
     this.lastDevice = 'touch';

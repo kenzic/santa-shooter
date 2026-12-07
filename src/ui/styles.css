@@ -154,6 +154,29 @@ canvas {
   color: #ffb3c0;
 }
 
+.bar.laser {
+  height: 9px;
+}
+
+.bar.laser > div {
+  background: linear-gradient(90deg, #8a1020, #ff3a3a);
+  transition: width 0.1s linear;
+}
+
+.bar.laser.ready {
+  border-color: #ff6a6a;
+  box-shadow: 0 0 10px rgba(255, 50, 50, 0.7);
+}
+
+.bar.laser.flash {
+  animation: shake 0.3s;
+}
+
+.hud-laser-label span {
+  color: #ff8a8a;
+  letter-spacing: 1px;
+}
+
 .hud-gun {
   margin-top: 6px;
   font-size: 12px;
@@ -702,7 +725,7 @@ canvas {
   right: 10px;
   bottom: 10px;
   width: 270px;
-  height: 230px;
+  height: 240px;
 }
 
 .tb {
@@ -753,6 +776,22 @@ canvas {
   bottom: 96px;
   width: 66px;
   height: 66px;
+}
+
+.tb-laser {
+  right: 80px;
+  bottom: 172px;
+  width: 70px;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 12px;
+  --charge: 100%;
+  background: linear-gradient(0deg, rgba(220, 30, 40, 0.7) var(--charge), rgba(10, 18, 50, 0.55) var(--charge));
+}
+
+.tb-laser.ready {
+  border-color: #ff6a6a;
+  box-shadow: 0 0 14px rgba(255, 50, 50, 0.8);
 }
 
 .tb-boost {
