@@ -8,6 +8,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 const matCache = new Map<string, THREE.Material>();
 const geoCache = new Map<string, THREE.BufferGeometry>();
+/** Every cached geometry, material and texture, so disposeTree() can leave them alone. */
+const shared = new WeakSet<object>();
 
 export interface MatOpts {
   emissive?: number;
@@ -52,6 +54,7 @@ export function mat(color: number, o: MatOpts = {}): THREE.Material {
       });
     }
     matCache.set(key, m);
+    shared.add(m);
   }
   return m;
 }
@@ -64,6 +67,7 @@ function cached<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
   if (!g) {
     g = make();
     geoCache.set(key, g);
+    shared.add(g);
   }
   return g;
 }
@@ -115,6 +119,32 @@ export function group(...children: THREE.Object3D[]): THREE.Group {
   return g;
 }
 
+/**
+ * Free the GPU copies of every geometry, material and material texture under root, except the
+ * app-lifetime ones cached by this kit. Use it on objects that won't be drawn again. Disposing
+ * something twice is harmless, so it can follow an owner's own dispose().
+ */
+export function disposeTree(root: THREE.Object3D) {
+  const free = (r: { dispose(): void } | null | undefined) => {
+    if (r && !shared.has(r)) r.dispose();
+  };
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    // three.js gives every Sprite the same internal quad geometry, so leave it alone
+    if (m.geometry && !(o as THREE.Sprite).isSprite) free(m.geometry);
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+    if (!m.material) return;
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (shared.has(mt)) continue;
+      const uniforms = (mt as THREE.ShaderMaterial).uniforms ?? {};
+      for (const v of [...Object.values(mt), ...Object.values(uniforms).map((u) => u?.value)]) {
+        if ((v as THREE.Texture | null)?.isTexture) free(v as THREE.Texture);
+      }
+      mt.dispose();
+    }
+  });
+}
+
 // ---- canvas textures ----
 const texCache = new Map<string, THREE.Texture>();
 
@@ -130,6 +160,7 @@ export function canvasTexture(key: string, w: number, h: number, draw: (ctx: Can
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 4;
     texCache.set(key, t);
+    shared.add(t);
   }
   return t;
 }

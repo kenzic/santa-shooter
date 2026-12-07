@@ -14,9 +14,10 @@ import type { Radio } from '../ui/Radio';
 import type { Input } from './Input';
 import { Timeline } from '../levels/Timeline';
 import type { Env, LevelDef, LevelEvent, SpawnEvent } from '../levels/LevelDef';
-import { segmentSphere, sphereOBB, sphereSphere } from './Collision';
+import { segmentOBB, segmentSphere, sphereOBB, sphereSphere } from './Collision';
 import { Rng, damp } from './rng';
 import { computeMedal, type Medal } from './save';
+import { disposeTree } from '../models/kit';
 
 export interface LockTarget {
   pos: THREE.Vector3;
@@ -176,6 +177,7 @@ export class World {
     if (this.boss) {
       this.scene.remove(this.boss.root);
       this.boss.dispose();
+      disposeTree(this.boss.root);
       this.boss = null;
     }
     this.rail = this.mainRail;
@@ -190,8 +192,9 @@ export class World {
       this.stats = { ...this.checkpointStats };
     }
     this.env.reset?.(this);
-    const sticky = this.timeline.startAt(d);
-    for (const ev of sticky) this.handleEvent(ev);
+    // the boss is sticky too: starting past its trigger (e.g. ?d= beyond bossAt) must still bring it in
+    const sticky = this.timeline.startAt(d, ['section', 'boss']);
+    for (const ev of sticky) if (ev.type !== 'boss') this.handleEvent(ev);
     this.phase = 'play';
     this.controlsEnabled = true;
     this.hud.setBoss(null);
@@ -200,6 +203,8 @@ export class World {
     this.music.play(this.level.music);
     if (first && d < 10) this.hud.banner(`MISSION ${this.level.id}`, this.level.title);
     else if (!first) this.hud.banner('CHECKPOINT', `${this.lives} sleigh${this.lives === 1 ? '' : 's'} left`);
+    // after the music and banner above, so the boss's own track and warning win
+    if (sticky.some((ev) => ev.type === 'boss')) this.startBoss();
     // events at exactly d (e.g. the boss trigger when debugging) fire on the next update
   }
 
@@ -219,6 +224,8 @@ export class World {
     this.env.dispose();
     this.bullets.clear();
     this.boss?.dispose();
+    // what's left in the scene belongs to this mission: sleigh, weapons, fx, bullets, boss, hitboxes
+    disposeTree(this.scene);
   }
 
   // ------------------------------------------------------------------ update
@@ -441,8 +448,10 @@ export class World {
         return true;
       }
       for (const box of e.boxes) {
-        if (sphereOBB(b, r, box)) {
-          this.fx.sparks(b, 0xdddddd, 3, 6, 0.4);
+        // sweep the whole step like the sphere test above, so fast bolts can't skip thin walls
+        const t = segmentOBB(a, b, r, box);
+        if (t !== null) {
+          this.fx.sparks(tmp.lerpVectors(a, b, t), 0xdddddd, 3, 6, 0.4);
           return true;
         }
       }

@@ -76,6 +76,40 @@ export function sphereOBB(p: P3, r: number, b: OBB): P3 | null {
   return { x: ox * c2 + oz * s2, y: oy, z: -ox * s2 + oz * c2 };
 }
 
+/**
+ * Does a sphere of radius r moving from a to b touch the box? Returns the fraction of the way
+ * (0..1) where it first touches, or null. The box is grown by r on each axis, which is slightly
+ * generous at edges and corners. Used for fast projectiles so they can't skip thin walls.
+ */
+export function segmentOBB(a: P3, b: P3, r: number, box: OBB): number | null {
+  // world -> box local (same rotation as sphereOBB)
+  const c = Math.cos(-box.yaw);
+  const s = Math.sin(-box.yaw);
+  const ax = a.x - box.cx;
+  const az = a.z - box.cz;
+  const bx = b.x - box.cx;
+  const bz = b.z - box.cz;
+  const start = [ax * c + az * s, a.y - box.cy, -ax * s + az * c];
+  const end = [bx * c + bz * s, b.y - box.cy, -bx * s + bz * c];
+  const half = [box.hx + r, box.hy + r, box.hz + r];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const d = end[i] - start[i];
+    if (Math.abs(d) < 1e-9) {
+      if (Math.abs(start[i]) > half[i]) return null;
+      continue;
+    }
+    let lo = (-half[i] - start[i]) / d;
+    let hi = (half[i] - start[i]) / d;
+    if (lo > hi) [lo, hi] = [hi, lo];
+    if (lo > t0) t0 = lo;
+    if (hi < t1) t1 = hi;
+    if (t0 > t1) return null;
+  }
+  return t0;
+}
+
 /** Does the segment a->b pass within r of point p? Used for fast bolts so they don't tunnel. */
 export function segmentSphere(a: P3, b: P3, p: P3, r: number): boolean {
   const abx = b.x - a.x;

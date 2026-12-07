@@ -108,9 +108,11 @@ export class Game {
     if (this.params.has('bot') || this.params.has('debug') || this.params.has('probe')) (window as unknown as { __game: unknown }).__game = this;
     this.resize();
 
+    // debug URL flags: anything that isn't a real mission number falls back to the title screen
     const lvl = Number(this.params.get('level'));
-    if (lvl >= 1 && lvl <= LEVELS.length) {
-      this.startMission(lvl, this.params.has('boss') ? LEVELS[lvl - 1].bossAt - 260 : Number(this.params.get('d') ?? 0));
+    if (Number.isInteger(lvl) && lvl >= 1 && lvl <= LEVELS.length) {
+      const d = Number(this.params.get('d') ?? 0);
+      this.startMission(lvl, this.params.has('boss') ? LEVELS[lvl - 1].bossAt - 260 : Number.isFinite(d) && d > 0 ? d : 0);
     } else {
       this.showTitle();
     }

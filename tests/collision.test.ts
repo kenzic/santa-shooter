@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { segmentSphere, sphereOBB, sphereSphere } from '../src/core/Collision';
+import { segmentOBB, segmentSphere, sphereOBB, sphereSphere } from '../src/core/Collision';
 
 describe('sphereSphere', () => {
   it('detects overlap and separation', () => {
@@ -43,5 +43,38 @@ describe('segmentSphere', () => {
     const b = { x: 0, y: 0, z: 20 };
     expect(segmentSphere(a, b, { x: 0.5, y: 0, z: 0 }, 1)).toBe(true);
     expect(segmentSphere(a, b, { x: 3, y: 0, z: 0 }, 1)).toBe(false);
+  });
+});
+
+describe('segmentOBB', () => {
+  // a thin wall across the bolt's path: 1 unit thick along Z
+  const wall = { cx: 0, cy: 0, cz: 0, hx: 5, hy: 5, hz: 0.5, yaw: 0 };
+
+  it('catches a bolt that jumps clean over a thin wall in one step', () => {
+    const a = { x: 0, y: 0, z: -10 };
+    const b = { x: 0, y: 0, z: 10 };
+    // the endpoint is far past the wall, so a sphere test at b alone misses it
+    expect(sphereOBB(b, 0.6, wall)).toBeNull();
+    const t = segmentOBB(a, b, 0.6, wall)!;
+    expect(t).not.toBeNull();
+    // first contact is on the near face, grown by the bolt radius: z = -0.5 - 0.6
+    expect(a.z + (b.z - a.z) * t).toBeCloseTo(-1.1);
+  });
+
+  it('misses paths that pass beside the wall or stop short of it', () => {
+    expect(segmentOBB({ x: 7, y: 0, z: -10 }, { x: 7, y: 0, z: 10 }, 0.6, wall)).toBeNull();
+    expect(segmentOBB({ x: 0, y: 0, z: -10 }, { x: 0, y: 0, z: -2 }, 0.6, wall)).toBeNull();
+  });
+
+  it('returns 0 when the path starts inside the box', () => {
+    expect(segmentOBB({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }, 0.6, wall)).toBe(0);
+  });
+
+  it('respects yaw rotation', () => {
+    // turned 90 degrees, the wall runs along Z and blocks paths along X instead
+    const rotated = { ...wall, yaw: Math.PI / 2 };
+    expect(segmentOBB({ x: -10, y: 0, z: 0 }, { x: 10, y: 0, z: 0 }, 0.6, rotated)).not.toBeNull();
+    expect(segmentOBB({ x: -10, y: 0, z: 3 }, { x: 10, y: 0, z: 3 }, 0.6, rotated)).not.toBeNull();
+    expect(segmentOBB({ x: 3, y: 0, z: -10 }, { x: 3, y: 0, z: 10 }, 0.6, rotated)).toBeNull();
   });
 });

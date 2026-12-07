@@ -69,12 +69,14 @@ export class Input {
     this.lastDevice = 'keyboard';
     if (down) {
       if (this.keys.has(k)) return; // ignore auto-repeat
+      const wasFiring = this.fireHeld();
       this.keys.add(k);
       const now = performance.now();
       switch (k) {
         case 'Space':
         case 'KeyJ':
-          this.firePressed = true;
+          // fire edges follow the combined fire state, so a second fire key (or touch) isn't a new press
+          if (!wasFiring) this.firePressed = true;
           break;
         case 'KeyK':
         case 'KeyB':
@@ -110,7 +112,7 @@ export class Input {
       if (k === 'ArrowDown' || k === 'KeyS') this.navY = 1;
     } else {
       this.keys.delete(k);
-      if (k === 'Space' || k === 'KeyJ') this.fireReleased = true;
+      if ((k === 'Space' || k === 'KeyJ') && !this.fireHeld()) this.fireReleased = true;
     }
   }
 
@@ -122,8 +124,7 @@ export class Input {
     const ty = this.invertY ? -this.touchY : this.touchY;
     this.steerX = Math.max(-1, Math.min(1, kx + this.touchX));
     this.steerY = Math.max(-1, Math.min(1, ky + ty));
-    const keyFire = this.has('Space', 'KeyJ');
-    this.fire = keyFire || this.touchFire;
+    this.fire = this.fireHeld();
     this.boost = this.has('ShiftLeft', 'ShiftRight') || this.touchBoost;
     this.brake = this.has('KeyC', 'KeyX') || this.touchBrake;
   }
@@ -135,6 +136,11 @@ export class Input {
     this.navX = this.navY = 0;
   }
 
+  /** Is any fire input (either key or the touch button) held? */
+  private fireHeld() {
+    return this.has('Space', 'KeyJ') || this.touchFire;
+  }
+
   private has(...codes: string[]) {
     for (const c of codes) if (this.keys.has(c)) return true;
     return false;
@@ -143,12 +149,13 @@ export class Input {
   // ---- touch feed ----
   touchFireDown() {
     this.lastDevice = 'touch';
-    if (!this.touchFire) this.firePressed = true;
+    if (!this.fireHeld()) this.firePressed = true;
     this.touchFire = true;
   }
   touchFireUp() {
-    if (this.touchFire) this.fireReleased = true;
+    if (!this.touchFire) return;
     this.touchFire = false;
+    if (!this.fireHeld()) this.fireReleased = true;
   }
   touchBomb() {
     this.lastDevice = 'touch';
