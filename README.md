@@ -37,6 +37,8 @@ On Christmas Eve, Krampus seizes the North Pole and turns the workshop toys into
 | Boost / brake (uses Stardust) | Shift / C (or X) | BOOST / BRAKE |
 | Pause (shows a controls reminder, plus invert-Y and sound toggles) | Esc / P | ❚❚ |
 
+Switching to another tab or app, or clicking outside the window, pauses the game and silences all sound. The sound comes back when you return, and the game waits on the pause screen until you resume.
+
 The brake is on C/X instead of Ctrl because Ctrl+W, pressed while steering, would close the browser tab.
 
 **Presents:** the dotted arc and the ring show where the present will land, and they turn green when it will hit something. Fly high and lob presents to hit the bosses' bomb-only weak points.

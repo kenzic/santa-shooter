@@ -14,6 +14,15 @@ export class AudioBus {
   musicGain!: GainNode;
   noise!: AudioBuffer;
   muted = false;
+  /** True while the window is out of focus: the AudioContext is suspended. */
+  private focusSuspended = false;
+
+  setFocusSuspended(s: boolean) {
+    this.focusSuspended = s;
+    if (!this.ctx) return;
+    if (s) void this.ctx.suspend();
+    else void this.ctx.resume();
+  }
 
   /** Must be called from a user gesture. Safe to call repeatedly. */
   unlock() {
@@ -44,7 +53,7 @@ export class AudioBus {
       }
       this.master.gain.value = this.muted ? 0 : 0.8;
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !this.focusSuspended) void this.ctx.resume();
   }
 
   setMuted(m: boolean) {
@@ -64,7 +73,8 @@ export class Sfx {
 
   play(name: SfxName, volume = 1) {
     const ctx = this.bus.ctx;
-    if (!ctx || this.bus.muted) return;
+    // don't queue up sounds while audio is suspended (they'd all fire at once on refocus)
+    if (!ctx || this.bus.muted || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const minGap = name === 'shoot' ? 0.03 : name === 'hit' || name === 'ping' ? 0.04 : 0.05;
     if ((this.last[name] ?? -1) > now - minGap) return;

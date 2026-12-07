@@ -90,9 +90,18 @@ export class Game {
     window.addEventListener('pointerdown', () => {
       if (this.isTouch === false && this.input.lastDevice === 'touch') this.isTouch = true;
     });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.state === 'playing') this.pause();
-    });
+    // losing focus (another tab, another app, clicking outside) pauses play and silences all audio;
+    // regaining focus brings the sound back but leaves the game paused until the player resumes
+    const focusLost = () => {
+      this.bus.setFocusSuspended(true);
+      if (this.state === 'playing' && !this.bot) this.pause();
+    };
+    const focusBack = () => {
+      if (!document.hidden) this.bus.setFocusSuspended(false);
+    };
+    window.addEventListener('blur', focusLost);
+    window.addEventListener('focus', focusBack);
+    document.addEventListener('visibilitychange', () => (document.hidden ? focusLost() : focusBack()));
     if (this.params.has('mute')) this.bus.muted = true;
     if (this.params.has('bot')) this.bot = new Bot();
     // test hook for automated checks (only with debug flags)
