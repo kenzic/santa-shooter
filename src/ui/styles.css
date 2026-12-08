@@ -479,6 +479,36 @@ canvas {
   letter-spacing: 3px;
 }
 
+/* title-screen credits, pinned to the bottom edge */
+.menu .about {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: rgba(8, 14, 38, 0.6);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--ice);
+}
+
+.menu .about a {
+  display: inline-block;
+  padding: 6px 2px;
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 211, 77, 0.6);
+  text-underline-offset: 3px;
+}
+
+.menu .about a:hover,
+.menu .about a:focus-visible {
+  color: var(--gold);
+}
+
 .menu .panel {
   background: var(--panel);
   border: 2px solid rgba(191, 232, 255, 0.35);

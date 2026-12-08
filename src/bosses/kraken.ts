@@ -383,6 +383,10 @@ export class Kraken extends Boss {
     }
   }
 
+  protected presentHint(key: string) {
+    return `Shots can't hurt that beak! When it opens, ${key} to drop a present right in.`;
+  }
+
   protected onPhase(phase: number, w: World) {
     if (phase === 1) {
       w.radio.say('tinsel', "Its head's coming up! When that beak opens, drop presents right in!", 3.6);

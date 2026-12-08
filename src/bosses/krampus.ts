@@ -365,6 +365,10 @@ export class Krampus extends Boss {
 
   // ------------------------------------------------------------------ Part A -> Part B
 
+  protected presentHint(key: string) {
+    return `Shots won't dent those coal cannons! Fly high and ${key} to lob presents onto them.`;
+  }
+
   protected onPhase(phase: number, w: World) {
     if (phase === 1) {
       w.radio.say('tinsel', 'Engines are out! Now bomb the coal cannons on the top deck — fly high and lob!', 3.8);

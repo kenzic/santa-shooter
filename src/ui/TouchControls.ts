@@ -58,6 +58,17 @@ export class TouchControls {
     zone.addEventListener('pointerup', end);
     zone.addEventListener('pointercancel', end);
 
+    // iOS Safari ignores user-scalable=no, and touch-action alone doesn't stop it zooming when one
+    // thumb holds the stick while the other taps FIRE. Cancelling the touch events does. The
+    // controls run on pointer events, which still arrive. Only while the controls are up, so
+    // menus can still scroll and take taps.
+    const block = (e: Event) => {
+      if (e.cancelable && !this.el.classList.contains('hidden')) e.preventDefault();
+    };
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange']) {
+      parent.addEventListener(type, block, { passive: false });
+    }
+
     this.el.querySelectorAll<HTMLButtonElement>('.tb').forEach((b) => {
       const kind = b.dataset.b!;
       b.addEventListener('pointerdown', (e) => {

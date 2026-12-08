@@ -89,40 +89,54 @@ export function segmentOBB(a: P3, b: P3, r: number, box: OBB): number | null {
   const az = a.z - box.cz;
   const bx = b.x - box.cx;
   const bz = b.z - box.cz;
-  const start = [ax * c + az * s, a.y - box.cy, -ax * s + az * c];
-  const end = [bx * c + bz * s, b.y - box.cy, -bx * s + bz * c];
-  const half = [box.hx + r, box.hy + r, box.hz + r];
-  let t0 = 0;
-  let t1 = 1;
-  for (let i = 0; i < 3; i++) {
-    const d = end[i] - start[i];
-    if (Math.abs(d) < 1e-9) {
-      if (Math.abs(start[i]) > half[i]) return null;
-      continue;
-    }
-    let lo = (-half[i] - start[i]) / d;
-    let hi = (half[i] - start[i]) / d;
-    if (lo > hi) [lo, hi] = [hi, lo];
-    if (lo > t0) t0 = lo;
-    if (hi < t1) t1 = hi;
-    if (t0 > t1) return null;
-  }
-  return t0;
+  const sx = ax * c + az * s;
+  const sz = -ax * s + az * c;
+  const sy = a.y - box.cy;
+  span.t0 = 0;
+  span.t1 = 1;
+  if (!clipSlab(sx, bx * c + bz * s - sx, box.hx + r)) return null;
+  if (!clipSlab(sy, b.y - box.cy - sy, box.hy + r)) return null;
+  if (!clipSlab(sz, -bx * s + bz * c - sz, box.hz + r)) return null;
+  return span.t0;
+}
+
+/** The part of the segment still inside every slab clipped so far (reused: called per bolt per box). */
+const span = { t0: 0, t1: 1 };
+
+/** Clip span to where start + d*t lies within [-half, half] on one axis. False once nothing is left. */
+function clipSlab(start: number, d: number, half: number): boolean {
+  if (Math.abs(d) < 1e-9) return Math.abs(start) <= half;
+  let lo = (-half - start) / d;
+  let hi = (half - start) / d;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  if (lo > span.t0) span.t0 = lo;
+  if (hi < span.t1) span.t1 = hi;
+  return span.t0 <= span.t1;
+}
+
+/**
+ * Where a point moving from a to b first comes within r of p, as a fraction of the way (0..1),
+ * or null if it never does. 0 when it starts inside.
+ */
+export function segmentSphereT(a: P3, b: P3, p: P3, r: number): number | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  const fx = a.x - p.x;
+  const fy = a.y - p.y;
+  const fz = a.z - p.z;
+  const c = fx * fx + fy * fy + fz * fz - r * r;
+  if (c <= 0) return 0;
+  const aa = dx * dx + dy * dy + dz * dz;
+  const bb = fx * dx + fy * dy + fz * dz;
+  const disc = bb * bb - aa * c;
+  if (aa === 0 || disc < 0) return null;
+  // nearer root of |f + d t|^2 = r^2; starting outside, both roots share a sign
+  const t = (-bb - Math.sqrt(disc)) / aa;
+  return t >= 0 && t <= 1 ? t : null;
 }
 
 /** Does the segment a->b pass within r of point p? Used for fast bolts so they don't tunnel. */
 export function segmentSphere(a: P3, b: P3, p: P3, r: number): boolean {
-  const abx = b.x - a.x;
-  const aby = b.y - a.y;
-  const abz = b.z - a.z;
-  const apx = p.x - a.x;
-  const apy = p.y - a.y;
-  const apz = p.z - a.z;
-  const len2 = abx * abx + aby * aby + abz * abz;
-  let t = len2 > 0 ? (apx * abx + apy * aby + apz * abz) / len2 : 0;
-  t = t < 0 ? 0 : t > 1 ? 1 : t;
-  const cx = a.x + abx * t - p.x;
-  const cy = a.y + aby * t - p.y;
-  const cz = a.z + abz * t - p.z;
-  return cx * cx + cy * cy + cz * cz <= r * r;
+  return segmentSphereT(a, b, p, r) !== null;
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BossCore, type PartSpec } from './BossCore';
-import { segmentSphere, sphereSphere } from '../core/Collision';
+import { segmentSphere, segmentSphereT, sphereSphere } from '../core/Collision';
 import { setFlash } from '../models/kit';
 import type { World, LockTarget } from '../core/World';
 import type { DamageSource } from '../entities/Entity';
@@ -54,6 +54,8 @@ export abstract class Boss {
   contactDamage = 20;
   /** Face back down the rail toward the player. */
   faceRail = true;
+  private bounces = 0;
+  private hintCooldown = 0;
 
   constructor(readonly name: string, specs: PartSpec[]) {
     this.core = new BossCore(specs);
@@ -84,6 +86,7 @@ export abstract class Boss {
 
   update(dt: number, w: World) {
     this.t += dt;
+    this.hintCooldown = Math.max(0, this.hintCooldown - dt);
     if (this.railLocked) {
       w.rail.toWorld(w.player.d + this.local.d, this.local.x, this.local.y, this.root.position);
       if (this.faceRail) {
@@ -118,7 +121,31 @@ export abstract class Boss {
     return this.isVulnerable(p, src) ? dmg : 0;
   }
 
-  /** Bolt / star / reflected shot. Returns true if the projectile was stopped. */
+  /**
+   * How far along a->b (0..1) a projectile of radius r first touches any weak point or armour, or
+   * null. The world uses it to decide whether the boss or something in front of it takes the shot.
+   */
+  projectileContact(a: THREE.Vector3, b: THREE.Vector3, r: number): number | null {
+    if (this.state === 'done') return null;
+    let best: number | null = null;
+    for (const p of this.parts) {
+      if (!this.core.active(p.id)) continue;
+      const t = segmentSphereT(a, b, p.pos, p.radius + r);
+      if (t !== null && (best === null || t < best)) best = t;
+    }
+    for (const ar of this.armor) {
+      if (!ar.enabled()) continue;
+      const t = segmentSphereT(a, b, ar.pos, ar.radius + r);
+      if (t !== null && (best === null || t < best)) best = t;
+    }
+    return best;
+  }
+
+  /**
+   * Bolt / star / reflected shot. Returns true if the projectile was stopped. Weak points are
+   * checked before armour on purpose: the armour spheres enclose them (the Nutcracker's core sits
+   * inside its torso armour), so a shot that reaches a weak point counts even if it grazed armour.
+   */
   projectileHit(a: THREE.Vector3, b: THREE.Vector3, r: number, dmg: number, src: DamageSource, w: World, tag = ''): boolean {
     if (this.state === 'done') return false;
     for (const p of this.parts) {
@@ -126,19 +153,35 @@ export abstract class Boss {
       if (!segmentSphere(a, b, p.pos, p.radius + r)) continue;
       const amount = this.state === 'dying' ? 0 : this.damageFor(p, dmg, src);
       if (amount > 0) this.applyDamage(p, amount, w);
-      else this.ping(b, w);
+      else this.ping(b, src, w);
       if (src === 'reflect') this.onDeflectHit(tag, w);
       return true;
     }
     for (const ar of this.armor) {
       if (!ar.enabled()) continue;
       if (segmentSphere(a, b, ar.pos, ar.radius + r)) {
-        this.ping(b, w);
+        this.ping(b, src, w);
         if (src === 'reflect') this.onDeflectHit(tag, w);
         return true;
       }
     }
     return false;
+  }
+
+  /** Only presents can hurt the boss right now: every standing weak point is bomb-only. */
+  presentPhase(): boolean {
+    let any = false;
+    for (const p of this.parts) {
+      if (!this.core.active(p.id)) continue;
+      if (!p.bombOnly) return false;
+      any = true;
+    }
+    return any;
+  }
+
+  /** Reminder for a presents-only phase. `key` says how to throw on the player's device, e.g. "press K". */
+  protected presentHint(key: string): string {
+    return `Shots just bounce off! Only presents can hurt it now, so ${key} to throw one.`;
   }
 
   /** Continuous beam (Rudolph's nose laser): damages every exposed weak point it crosses. */
@@ -178,9 +221,23 @@ export abstract class Boss {
     return false;
   }
 
-  private ping(at: THREE.Vector3, w: World) {
+  private ping(at: THREE.Vector3, src: DamageSource, w: World) {
     w.fx.sparks(at, 0xcccccc, 4, 8, 0.4);
     w.sfx.play('ping');
+    if (src === 'bolt' || src === 'star') this.bounced(w);
+  }
+
+  /**
+   * The player's shot bounced off. The phase-start radio line is easy to miss mid-fight, so a player
+   * who keeps shooting through a presents-only phase gets told again how to hurt the boss.
+   */
+  private bounced(w: World) {
+    if (this.state !== 'fight' || !this.presentPhase() || this.hintCooldown > 0) return;
+    if (++this.bounces < 6) return;
+    this.bounces = 0;
+    this.hintCooldown = 12;
+    w.radio.say('tinsel', this.presentHint(w.input.lastDevice === 'touch' ? 'tap 🎁' : 'press K'), 4);
+    w.hud.flashBombs();
   }
 
   protected applyDamage(p: BossPart, amount: number, w: World) {
@@ -193,7 +250,12 @@ export abstract class Boss {
     w.addScore(Math.round(res.applied * 10));
     if (res.destroyed) this.onPartDestroyed(p, w);
     if (res.defeated) this.startDying(w);
-    else if (res.phaseCleared) this.onPhase(this.core.phase, w);
+    else if (res.phaseCleared) {
+      // the new phase announces itself, so hold any reminder back for a while
+      this.bounces = 0;
+      this.hintCooldown = 8;
+      this.onPhase(this.core.phase, w);
+    }
   }
 
   protected onPartDestroyed(p: BossPart, w: World) {

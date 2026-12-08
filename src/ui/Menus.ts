@@ -63,16 +63,16 @@ export class Menus {
       return el;
     });
     if (s.anyKey) {
-      this.el.addEventListener(
-        'pointerdown',
-        () => {
-          if (this.screen === s) {
-            this.focus = 0;
-            this.activate();
-          }
-        },
-        { once: true },
-      );
+      const onDown = (e: PointerEvent) => {
+        // links on the screen (the title's credits) open without starting the game
+        if ((e.target as Element | null)?.closest('a')) return;
+        this.el.removeEventListener('pointerdown', onDown);
+        if (this.screen === s) {
+          this.focus = 0;
+          this.activate();
+        }
+      };
+      this.el.addEventListener('pointerdown', onDown);
     }
     this.focus = Math.max(0, s.buttons.findIndex((b) => !b.disabled));
     this.setFocus(this.focus);

@@ -14,7 +14,7 @@ import type { Radio } from '../ui/Radio';
 import type { Input } from './Input';
 import { Timeline } from '../levels/Timeline';
 import type { Env, LevelDef, LevelEvent, SpawnEvent } from '../levels/LevelDef';
-import { segmentOBB, segmentSphere, sphereOBB, sphereSphere } from './Collision';
+import { segmentOBB, segmentSphere, segmentSphereT, sphereOBB, sphereSphere } from './Collision';
 import { Rng, damp } from './rng';
 import { computeMedal, type Medal } from './save';
 import { disposeTree } from '../models/kit';
@@ -438,25 +438,34 @@ export class World {
     if (at) this.hud.popup(n > 0 ? `+${n}` : `${n}`, at, n < 0);
   }
 
-  /** Bolts, stars and reflected shots. Returns true if the projectile hit something solid. */
+  /**
+   * Bolts, stars and reflected shots moving a->b this frame. Whatever the path touches first takes
+   * the shot, so a wall shields what's behind it. Within one target the damage sphere still beats
+   * its own boxes (a ship's hull encloses its hit sphere), as the boss's weak points beat its armour.
+   * Returns true if the projectile was stopped.
+   */
   projectileHit(a: THREE.Vector3, b: THREE.Vector3, r: number, dmg: number, src: DamageSource, tag = ''): boolean {
-    if (this.boss && this.boss.projectileHit(a, b, r, dmg, src, this, tag)) return true;
+    let bestT = this.boss?.projectileContact(a, b, r) ?? Infinity;
+    let target: Entity | null = null;
+    let damaged = false;
     for (const e of this.entities) {
       if (!e.alive || !e.shootable || e.team === 'pickup') continue;
-      if (e.radius > 0 && segmentSphere(a, b, e.pos, e.radius + r)) {
-        e.hit(dmg, this, src);
-        return true;
-      }
-      for (const box of e.boxes) {
-        // sweep the whole step like the sphere test above, so fast bolts can't skip thin walls
-        const t = segmentOBB(a, b, r, box);
-        if (t !== null) {
-          this.fx.sparks(tmp.lerpVectors(a, b, t), 0xdddddd, 3, 6, 0.4);
-          return true;
-        }
+      const sphereT = e.radius > 0 ? segmentSphereT(a, b, e.pos, e.radius + r) : null;
+      let t = sphereT ?? Infinity;
+      // the whole step is swept, not just its end, so fast bolts can't skip thin walls
+      for (const box of e.boxes) t = Math.min(t, segmentOBB(a, b, r, box) ?? Infinity);
+      if (t < bestT) {
+        bestT = t;
+        target = e;
+        damaged = sphereT !== null;
       }
     }
-    return false;
+    if (target) {
+      if (damaged) target.hit(dmg, this, src);
+      else this.fx.sparks(tmp.lerpVectors(a, b, bestT), 0xdddddd, 3, 6, 0.4);
+      return true;
+    }
+    return bestT < Infinity && !!this.boss?.projectileHit(a, b, r, dmg, src, this, tag);
   }
 
   /**

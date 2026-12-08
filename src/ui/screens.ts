@@ -11,7 +11,11 @@ export function titleHtml(touch: boolean) {
   return `
     <h1>SLEIGH<br><span>SQUADRON</span></h1>
     <div class="tagline">NIGHT BEFORE KRAMPUS</div>
-    <div class="blink">${touch ? 'TAP TO START' : 'PRESS ENTER TO START'}</div>`;
+    <div class="blink">${touch ? 'TAP TO START' : 'PRESS ENTER TO START'}</div>
+    <div class="about">
+      Created by <a href="https://card.christophermckenzie.com" target="_blank" rel="noopener">Chris McKenzie</a>
+      · <a href="https://github.com/kenzic/santa-shooter" target="_blank" rel="noopener">Source on GitHub</a>
+    </div>`;
 }
 
 const PINS = [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { segmentOBB, segmentSphere, sphereOBB, sphereSphere } from '../src/core/Collision';
+import { segmentOBB, segmentSphere, segmentSphereT, sphereOBB, sphereSphere } from '../src/core/Collision';
 
 describe('sphereSphere', () => {
   it('detects overlap and separation', () => {
@@ -76,5 +76,22 @@ describe('segmentOBB', () => {
     expect(segmentOBB({ x: -10, y: 0, z: 0 }, { x: 10, y: 0, z: 0 }, 0.6, rotated)).not.toBeNull();
     expect(segmentOBB({ x: -10, y: 0, z: 3 }, { x: 10, y: 0, z: 3 }, 0.6, rotated)).not.toBeNull();
     expect(segmentOBB({ x: 3, y: 0, z: -10 }, { x: 3, y: 0, z: 10 }, 0.6, rotated)).toBeNull();
+  });
+});
+
+describe('segmentSphereT', () => {
+  const a = { x: 0, y: 0, z: -10 };
+  const b = { x: 0, y: 0, z: 10 };
+
+  it('returns where the path first enters the sphere', () => {
+    // sphere at z=0 radius 2: entered at z=-2, 8/20 of the way along
+    expect(segmentSphereT(a, b, { x: 0, y: 0, z: 0 }, 2)).toBeCloseTo(0.4);
+  });
+
+  it('returns 0 when the path starts inside, null when it misses or the sphere is behind', () => {
+    expect(segmentSphereT(a, b, { x: 0, y: 0, z: -9 }, 2)).toBe(0);
+    expect(segmentSphereT(a, b, { x: 3, y: 0, z: 0 }, 2)).toBeNull();
+    expect(segmentSphereT(a, b, { x: 0, y: 0, z: -15 }, 2)).toBeNull();
+    expect(segmentSphereT(a, b, { x: 0, y: 0, z: 15 }, 2)).toBeNull();
   });
 });

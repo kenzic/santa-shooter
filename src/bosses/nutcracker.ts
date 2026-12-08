@@ -353,6 +353,10 @@ export class NutcrackerColossus extends Boss {
     this.body.position.y = this.hop;
   }
 
+  protected presentHint(key: string) {
+    return `Shots just bounce off him! When his jaw drops, ${key} to lob a present into his mouth.`;
+  }
+
   protected onPhase(phase: number, w: World) {
     if (phase === 1) {
       w.radio.say('tinsel', 'Cannons are scrap! When his jaw drops, fly high and lob presents into his mouth — follow the dotted arc!', 4.2);
