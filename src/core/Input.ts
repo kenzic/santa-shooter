@@ -82,7 +82,7 @@ export class Input {
         case 'KeyB':
           this.bombPressed = true;
           break;
-        case 'KeyR':
+        case 'KeyV':
           this.laserPressed = true;
           break;
         case 'KeyQ':

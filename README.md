@@ -42,7 +42,7 @@ On Christmas Eve, Krampus seizes the North Pole and turns the workshop toys into
 | Steer | WASD / arrow keys | Left-thumb joystick |
 | Blasters (tap); Star Topper (hold to charge, release to fire) | Space / J | FIRE |
 | Throw a present-bomb (press again to detonate early) | K / B | 🎁 |
-| Rudolph's nose laser: 3 seconds of piercing, heavy damage, then a 12-second recharge | R | NOSE |
+| Rudolph's nose laser: 3 seconds of piercing, heavy damage, then a 12-second recharge | V | NOSE |
 | Reindeer roll (deflects shots, shakes off drones) | Q / E, or double-tap left/right | ROLL, or flick the stick |
 | Boost / brake (uses Stardust) | Shift / C (or X) | BOOST / BRAKE |
 | Pause (shows a controls reminder, plus invert-Y and sound toggles) | Esc / P | ❚❚ |

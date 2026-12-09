@@ -95,7 +95,7 @@ export class HUD {
     const firing = lw.laserT > 0;
     this.set('laser', Math.round(lw.laserCharge * 100), (e, v) => (e.style.width = `${v}%`));
     const touch = w.input.lastDevice === 'touch';
-    const laserState = firing ? 'FIRING!' : lw.laserCharge >= 1 ? (touch ? 'READY · NOSE' : 'READY · R') : 'charging';
+    const laserState = firing ? 'FIRING!' : lw.laserCharge >= 1 ? (touch ? 'READY · NOSE' : 'READY · V') : 'charging';
     this.set('laserState', laserState, (e, v) => {
       e.textContent = String(v);
       this.q.laserBar.classList.toggle('ready', v !== 'charging');

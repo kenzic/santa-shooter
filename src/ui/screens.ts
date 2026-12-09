@@ -92,7 +92,7 @@ export function controlsHtml(touch: boolean) {
         <b>WASD / Arrows</b><span>Steer</span>
         <b>Space / J</b><span>Tap to shoot · hold to charge a homing Star Topper</span>
         <b>K / B</b><span>Throw a present-bomb · press again to detonate early</span>
-        <b>R</b><span>Rudolph's nose laser: 3 seconds of heavy damage, then it recharges</span>
+        <b>V</b><span>Rudolph's nose laser: 3 seconds of heavy damage, then it recharges</span>
         <b>Q / E · double-tap</b><span>Reindeer roll: deflects shots, shakes off drones</span>
         <b>Shift / C</b><span>Boost / brake (uses stardust)</span>
         <b>Esc / P</b><span>Pause / resume</span></div>`;
